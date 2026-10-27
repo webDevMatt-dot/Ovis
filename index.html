@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OVIS Living Property — Real Estate Intelligence Platform</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --brand:#0d4d3a;--brand-2:#083225;--brand-3:#136b4f;--brand-4:#e8f2ee;
+  --gold:#c9a24b;--ink:#12211c;--muted:#6b7c76;--line:#e4eae7;--bg:#f4f7f5;--card:#fff;
+  --ok:#1f9d6b;--warn:#d99a2b;--bad:#d1495b;--info:#2b7fd9;--purple:#7c5cbf;
+  --radius:14px;--shadow:0 1px 2px rgba(13,77,58,.06),0 8px 24px rgba(13,77,58,.06);
+  --shadow-lg:0 12px 40px rgba(13,77,58,.16);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font-family:inherit}
+button{cursor:pointer}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#cbd6d1;border-radius:6px}
+
+.app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+.sidebar{background:var(--brand-2);color:#dcefe7;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:12px;padding:20px 18px 16px}
+.logo{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,var(--gold),#a97f2f);display:flex;align-items:center;justify-content:center;font-weight:800;color:#20160a;font-size:18px}
+.brand h1{font-size:15px;font-weight:700;line-height:1.1}
+.brand span{font-size:10.5px;color:#8fb9a9}
+.nav{padding:6px 11px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:1.3px;color:#6f9787;padding:14px 11px 5px}
+.nav a{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:9px;color:#bcded1;text-decoration:none;font-size:13.5px;font-weight:500;transition:.15s}
+.nav a .ic{width:17px;height:17px;flex-shrink:0}
+.nav a:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav a.active{background:var(--brand-3);color:#fff}
+.nav a .cnt{margin-left:auto;background:rgba(255,255,255,.14);border-radius:20px;padding:1px 7px;font-size:10.5px;font-weight:700}
+.side-foot{margin-top:auto;padding:14px;border-top:1px solid rgba(255,255,255,.07)}
+.fx{background:rgba(255,255,255,.05);border-radius:9px;padding:9px 11px;margin-bottom:12px;font-size:10.5px;color:#8fb9a9;line-height:1.7}
+.fx b{color:#eaf5f0;float:right;font-weight:600}
+.userchip{display:flex;align-items:center;gap:10px}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--gold);color:#20160a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+.userchip small{display:block;color:#8fb9a9;font-size:10.5px}
+.userchip b{font-size:12.5px;color:#eaf5f0}
+
+.main{display:flex;flex-direction:column;min-width:0}
+.topbar{background:#fff;border-bottom:1px solid var(--line);padding:12px 26px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:30}
+.crumbs{font-size:13px;color:var(--muted)}.crumbs b{color:var(--ink)}
+.search{margin-left:auto;position:relative}
+.search input{width:300px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 12px 9px 34px;font-size:13px;outline:none}
+.search input:focus{border-color:var(--brand-3);background:#fff}
+.search svg{position:absolute;left:11px;top:10px;color:var(--muted)}
+.sresults{position:absolute;top:44px;left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow-lg);max-height:340px;overflow:auto;display:none;z-index:50}
+.sresults.on{display:block}
+.sr{padding:10px 13px;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}
+.sr:hover{background:var(--bg)}.sr:last-child{border:0}
+.sr small{display:block;color:var(--muted);font-size:11.5px}
+.role-toggle{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
+.role-toggle button{border:0;background:transparent;padding:6px 12px;font-size:12.5px;font-weight:600;color:var(--muted);border-radius:8px}
+.role-toggle button.on{background:var(--brand);color:#fff}
+.iconbtn{width:37px;height:37px;border-radius:10px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;color:var(--muted);position:relative}
+.iconbtn .dot{position:absolute;top:8px;right:9px;width:7px;height:7px;background:var(--bad);border-radius:50%;border:2px solid #fff}
+
+.content{padding:24px 26px 70px;max-width:1360px;width:100%}
+.view{display:none;animation:fade .25s ease}.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.page-head h2{font-size:23px;font-weight:750;letter-spacing:-.4px}
+.page-head p{color:var(--muted);font-size:13px;margin-top:4px}
+.btn{border:0;border-radius:10px;padding:9px 15px;font-size:13px;font-weight:650;display:inline-flex;align-items:center;gap:7px;transition:.15s}
+.btn-primary{background:var(--brand);color:#fff}.btn-primary:hover{background:var(--brand-3)}
+.btn-ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}.btn-ghost:hover{border-color:#b9cec5}
+.btn-gold{background:var(--gold);color:#20160a}
+.btn-wa{background:#25D366;color:#fff}
+.btn-sm{padding:5px 11px;font-size:12px}
+
+.grid{display:grid;gap:16px}.kpis{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.kpi{padding:16px 17px}
+.kpi .lab{font-size:12px;color:var(--muted);font-weight:600}
+.kpi .val{font-size:25px;font-weight:770;margin-top:7px;letter-spacing:-.5px}
+.kpi .sub{font-size:11.5px;color:var(--muted);margin-top:3px}
+.kpi .chg{font-size:11.5px;font-weight:650;margin-top:5px}
+.up{color:var(--ok)}.down{color:var(--bad)}
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:24px 0 12px;gap:12px}
+.section-title h3{font-size:15.5px;font-weight:700}
+.section-title .lnk{font-size:12.5px;color:var(--brand-3);font-weight:650;text-decoration:none;cursor:pointer;background:none;border:0;padding:0}
+.panel{padding:17px 19px}
+.panel h4{font-size:14px;font-weight:700}
+.panel .sub{font-size:11.5px;color:var(--muted);margin-bottom:12px;margin-top:2px}
+
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:9px 13px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 13px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--bg)}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:650;white-space:nowrap}
+.t-green{background:#e2f4ec;color:#0f7a54}.t-gold{background:#faf0d6;color:#8a6712}
+.t-blue{background:#e3eefb;color:#1f66b8}.t-red{background:#fbe4e8;color:#b03449}
+.t-gray{background:#eef2f0;color:#5f716b}.t-purple{background:#efe9fa;color:#5c3f9c}
+.mini-av{width:27px;height:27px;border-radius:50%;background:var(--brand-3);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;margin-right:8px;flex-shrink:0}
+.person{display:flex;align-items:center}
+.person small{display:block;color:var(--muted);font-size:11px}
+.score{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:12px}
+.score .bar{width:42px;height:5px;background:var(--line);border-radius:4px;overflow:hidden}
+.score .bar i{display:block;height:100%}
+
+/* AI panel */
+.ai{background:linear-gradient(135deg,#f3effb,#eef4f9);border:1px solid #ddd6f0}
+.ai .aihead{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.ai .aibadge{background:var(--purple);color:#fff;font-size:10px;font-weight:750;padding:3px 8px;border-radius:20px;letter-spacing:.4px}
+.ai-item{background:rgba(255,255,255,.75);border:1px solid #e5ddf5;border-radius:10px;padding:11px 13px;margin-bottom:8px;font-size:12.5px;line-height:1.5}
+.ai-item b{color:var(--purple)}
+.ai-item:last-child{margin-bottom:0}
+
+/* Kanban */
+.kanban{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.kcol{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px;min-height:150px;transition:.15s}
+.kcol.over{background:var(--brand-4);border-color:var(--brand-3);border-style:dashed}
+.kcol h5{font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;padding:3px 5px 9px}
+.kcol h5 .n{background:#fff;border:1px solid var(--line);border-radius:20px;padding:1px 7px;font-size:10.5px;color:var(--muted)}
+.kcol .tot{font-size:10.5px;color:var(--muted);padding:0 5px 8px;font-weight:600}
+.kcard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;cursor:grab;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.kcard:active{cursor:grabbing}
+.kcard.dragging{opacity:.4}
+.kcard:hover{border-color:#b9cec5}
+.kcard b{font-size:12.5px;display:block}
+.kcard .pr{font-size:11px;color:var(--muted);margin-top:2px}
+.kcard .amt{font-size:13px;font-weight:750;color:var(--brand);margin-top:6px}
+.kcard .meta{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.kcard .meta small{font-size:10.5px;color:var(--muted)}
+
+/* filters */
+.filters{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:7px 13px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.select,.inp{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 11px;font-size:12.5px;color:var(--ink);outline:none}
+.select:focus,.inp:focus{border-color:var(--brand-3)}
+
+/* properties */
+.prop-grid{grid-template-columns:repeat(3,1fr)}
+.prop{overflow:hidden;cursor:pointer;transition:.18s;display:flex;flex-direction:column}
+.prop:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.prop .ph{height:158px;position:relative;background-size:cover;background-position:center;background-color:#123f30}
+.prop .ph .status{position:absolute;top:11px;left:11px}
+.prop .ph .flag{position:absolute;top:11px;right:11px;background:rgba(209,73,91,.95);color:#fff;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px}
+.prop .ph .price{position:absolute;bottom:10px;left:11px;right:11px;color:#fff}
+.prop .ph .price b{font-size:16px;font-weight:780;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.prop .ph .price small{display:block;font-size:11px;opacity:.92;text-shadow:0 1px 5px rgba(0,0,0,.6)}
+.prop .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),transparent 45%,rgba(0,0,0,.62))}
+.prop .ph>*{position:relative;z-index:2}
+.prop .pb{padding:13px 15px 14px;flex:1;display:flex;flex-direction:column}
+.prop .ref{font-size:10px;color:var(--muted);font-weight:650;letter-spacing:.4px}
+.prop .pb h4{font-size:14.5px;font-weight:700;margin-top:3px;line-height:1.3}
+.prop .loc{font-size:12px;color:var(--muted);margin-top:3px}
+.prop .title-row{margin-top:9px;padding-top:9px;border-top:1px solid var(--line);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.prop .feats{display:flex;gap:11px;margin-top:9px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+.prop .yld{margin-left:auto;color:var(--ok);font-weight:750}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(10,30,25,.55);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:200;padding:22px}
+.overlay.on{display:flex}
+.modal{background:#fff;border-radius:16px;max-width:740px;width:100%;max-height:90vh;overflow:auto;box-shadow:var(--shadow-lg);animation:pop .2s ease}
+.modal.sm{max-width:460px}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+.modal .mh{height:190px;background-size:cover;background-position:center;position:relative;background-color:#123f30}
+.modal .mh::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.2),rgba(0,0,0,.5))}
+.modal .mh>*{position:relative;z-index:2}
+.mclose{position:absolute;top:13px;right:13px;width:33px;height:33px;border-radius:50%;background:rgba(255,255,255,.94);border:0;font-size:16px;display:flex;align-items:center;justify-content:center}
+.modal .mb{padding:20px 23px 24px}
+.modal .mb h3{font-size:19px;font-weight:750}
+.tabs{display:flex;gap:3px;border-bottom:1px solid var(--line);margin:16px 0 16px}
+.tabs button{border:0;background:none;padding:9px 13px;font-size:12.5px;font-weight:650;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--brand);border-bottom-color:var(--brand)}
+.tabpane{display:none}.tabpane.on{display:block}
+.spec{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.spec .s{background:var(--bg);border-radius:10px;padding:11px}
+.spec .s small{font-size:10.5px;color:var(--muted);display:block}
+.spec .s b{font-size:14px}
+.deflist{font-size:12.5px}
+.deflist .r{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--line)}
+.deflist .r:last-child{border:0}
+.deflist .r span{color:var(--muted)}
+.deflist .r b{text-align:right;font-weight:650}
+.note{background:#fdf6e3;border:1px solid #f0e0b8;border-radius:10px;padding:11px 13px;font-size:12px;line-height:1.55;color:#6b5518;margin-top:12px}
+.note.bad{background:#fdeef0;border-color:#f4ccd4;color:#8f2e40}
+.note.ok{background:#e9f7f1;border-color:#c3e8d8;color:#0f6446}
+.note b{display:block;margin-bottom:3px}
+
+/* checklist */
+.chk{display:flex;align-items:flex-start;gap:11px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.chk:last-child{border:0}
+.chk .box{width:20px;height:20px;border-radius:6px;border:2px solid var(--line);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;margin-top:1px;transition:.15s}
+.chk.done .box{background:var(--ok);border-color:var(--ok)}
+.chk.blocked .box{background:var(--bad);border-color:var(--bad)}
+.chk .t{flex:1}
+.chk .t b{font-size:13px;font-weight:650;display:block}
+.chk.done .t b{color:var(--muted);text-decoration:line-through}
+.chk .t small{font-size:11.5px;color:var(--muted);display:block;margin-top:2px;line-height:1.5}
+.progress{height:7px;background:var(--line);border-radius:6px;overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--brand-3),var(--gold));transition:width .4s ease}
+
+/* investor */
+.inv-hero{background:linear-gradient(120deg,var(--brand-2),var(--brand-3));color:#fff;border-radius:16px;padding:24px 26px;position:relative;overflow:hidden}
+.inv-hero::after{content:"";position:absolute;right:-40px;top:-50px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(201,162,75,.32),transparent 70%)}
+.inv-hero h2{font-size:21px;font-weight:750}
+.inv-hero p{color:#bfe0d3;font-size:13px;margin-top:5px;max-width:540px;line-height:1.55}
+.inv-stats{display:flex;gap:30px;margin-top:20px;position:relative;z-index:2;flex-wrap:wrap}
+.inv-stats .s b{font-size:22px;font-weight:770;display:block}
+.inv-stats .s small{font-size:11.5px;color:#a9d2c2}
+.opp{display:flex;gap:14px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;transition:.15s}
+.opp:hover{border-color:#b9cec5;box-shadow:var(--shadow)}
+.opp .thumb{width:92px;height:70px;border-radius:9px;background-size:cover;background-position:center;flex-shrink:0;background-color:#123f30}
+.opp .info{flex:1;min-width:0}
+.opp .info h4{font-size:14px;font-weight:700}
+.opp .info .loc{font-size:11.5px;color:var(--muted);margin-top:2px}
+.opp .metrics{display:flex;gap:22px;text-align:right}
+.opp .metrics .m small{font-size:10.5px;color:var(--muted);display:block}
+.opp .metrics .m b{font-size:13.5px;font-weight:750}
+.timeline{position:relative;padding-left:24px}
+.timeline::before{content:"";position:absolute;left:7px;top:5px;bottom:5px;width:2px;background:var(--line)}
+.tl{position:relative;padding:0 0 17px}
+.tl::before{content:"";position:absolute;left:-21px;top:2px;width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid var(--line)}
+.tl.done::before{background:var(--ok);border-color:var(--ok)}
+.tl.now::before{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,162,75,.2)}
+.tl b{font-size:13px}.tl small{color:var(--muted);font-size:11.5px;display:block;margin-top:2px}
+.doc-row{display:flex;align-items:center;gap:11px;padding:11px 3px;border-bottom:1px solid var(--line)}
+.doc-row:last-child{border:0}
+.doc-ic{width:36px;height:36px;border-radius:9px;background:#eef4f1;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:15px}
+.dropzone{border:2px dashed #cfe0d8;border-radius:12px;padding:22px;text-align:center;color:var(--muted);background:var(--bg);cursor:pointer;transition:.15s}
+.dropzone:hover{border-color:var(--brand-3);color:var(--brand-3);background:var(--brand-4)}
+
+.two{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;font-weight:650;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:13px;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand-3)}
+.toast-wrap{position:fixed;bottom:22px;right:22px;z-index:500;display:flex;flex-direction:column;gap:9px}
+.toast{background:var(--brand-2);color:#fff;padding:12px 17px;border-radius:11px;font-size:13px;box-shadow:var(--shadow-lg);animation:slide .25s ease;max-width:340px;line-height:1.45}
+.toast.ok{background:#0f6446}.toast.warn{background:#8a6712}
+@keyframes slide{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+.demo-badge{position:fixed;bottom:22px;left:22px;background:rgba(8,50,37,.92);color:#8fb9a9;font-size:10.5px;font-weight:650;padding:6px 12px;border-radius:20px;z-index:400;letter-spacing:.3px}
+.hide{display:none!important}
+.mkt-flag{font-size:13px;margin-right:4px}
+@media(max-width:1150px){.kpis{grid-template-columns:repeat(2,1fr)}.prop-grid,.three{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.kanban{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){.app{grid-template-columns:1fr}.sidebar{display:none}.search input{width:170px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">OV</div>
+      <div><h1>OVIS Living</h1><span>Property Intelligence</span></div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav-label">Workspace</div>
+      <a data-view="dashboard" class="active"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Dashboard</a>
+      <a data-view="crm"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>CRM &amp; Pipeline<span class="cnt" id="navLeads">8</span></a>
+      <a data-view="properties"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Properties<span class="cnt" id="navProps">12</span></a>
+      <div class="nav-label">Operations</div>
+      <a data-view="dd"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Due Diligence<span class="cnt" id="navDD">4</span></a>
+      <a data-view="docs"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Documents</a>
+      <div class="nav-label">Client-Facing</div>
+      <a data-view="investor"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg>Investor Portal</a>
+    </nav>
+    <div class="side-foot">
+      <div class="fx">
+        <div>NGN/USD <b>₦1,380</b></div>
+        <div>GHS/USD <b>₵11.55</b></div>
+        <div>KES/USD <b>KSh129.5</b></div>
+        <div>ZAR/USD <b>R16.46</b></div>
+      </div>
+      <div class="userchip">
+        <div class="avatar">AK</div>
+        <div><b>Amara Koné</b><small>Snr Consultant · LASRERA/LG/2291</small></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumbs" id="crumbs">OVIS Workspace / <b>Dashboard</b></div>
+      <div class="role-toggle" id="roleToggle">
+        <button class="on" data-role="internal">Internal</button>
+        <button data-role="investor">Investor View</button>
+      </div>
+      <div class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        <input id="gsearch" placeholder="Search properties, clients, ref codes…" autocomplete="off">
+        <div class="sresults" id="sresults"></div>
+      </div>
+      <button class="iconbtn" onclick="toast('3 items need attention: 1 Governor\'s Consent expiring, 2 documents awaiting signature','warn')"><span class="dot"></span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg></button>
+    </header>
+
+    <div class="content">
+      <!-- DASHBOARD -->
+      <section class="view active" id="v-dashboard">
+        <div class="page-head">
+          <div><h2>Executive Dashboard</h2><p>Portfolio across Lagos · Accra · Nairobi · Johannesburg — Q3 2026</p></div>
+          <div style="display:flex;gap:9px">
+            <button class="btn btn-ghost" onclick="toast('Report queued — PDF & Excel export ready in Documents')">Export</button>
+            <button class="btn btn-primary" onclick="openAddDeal()">+ New Deal</button>
+          </div>
+        </div>
+        <div class="grid kpis" id="kpiRow"></div>
+
+        <div class="two" style="margin-top:18px">
+          <div class="card panel">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start">
+              <div><h4>Closed Sales &amp; Investor Capital</h4><div class="sub">USD equivalent · settled at CBN/BoG/CBK official rates</div></div>
+              <select class="select" id="revRange"><option>Last 8 months</option><option>Year to date</option></select>
+            </div>
+            <div style="height:250px;margin-top:6px"><canvas id="revChart"></canvas></div>
+          </div>
+          <div class="card panel">
+            <h4>Pipeline by Stage</h4><div class="sub" id="pipeSub">USD equivalent</div>
+            <div style="height:225px;display:flex;align-items:center"><canvas id="pipeChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="two" style="margin-top:16px">
+          <div class="card panel">
+            <h4>Market Performance</h4><div class="sub">Gross rental yield vs capital growth — note the inverse relationship at the top end</div>
+            <div style="height:235px"><canvas id="geoChart"></canvas></div>
+            <div class="note"><b>Analyst note</b>Ikoyi carries the highest prices in Lagos but the lowest gross yield (3.09%) — the Chevron/Lekki corridor returns 5.85%. Nairobi suburbs average 7.4% (HassConsult Q1 2026) vs 5.3% in satellite towns.</div>
+          </div>
+          <div>
+            <div class="card panel ai">
+              <div class="aihead"><span class="aibadge">AI</span><h4 style="font-size:13.5px">Market Intelligence</h4></div>
+              <div class="ai-item"><b>Blue Book 2026 impact.</b> Lagos perfection costs rose up to 300% from 1 May. 4 pipeline deals in Lekki Ph1 now carry ₦40–90M consent fees — reprice or renegotiate.</div>
+              <div class="ai-item"><b>Layout-approval exposure.</b> 1 listing (Eleko Plot 47) sits in a district flagged in the state's unapproved-estate review. Recommend hold on marketing.</div>
+              <div class="ai-item"><b>Diaspora surge.</b> UK-based enquiries up 34% QoQ, concentrated on Accra and Kigali. 3 leads scored 80+ are unassigned.</div>
+              <div class="ai-item"><b>Nairobi title risk.</b> Bogani Park (Karen) is freehold — cannot transfer to a non-citizen buyer under Art. 65. Restructure required.</div>
+            </div>
+            <div class="card panel" style="margin-top:16px">
+              <h4>Team Performance</h4><div class="sub">Closed value this quarter</div>
+              <table><tbody id="teamTable"></tbody></table>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title"><h3>Recent Activity</h3><button class="lnk" onclick="go('crm')">Open CRM →</button></div>
+        <div class="card" style="overflow-x:auto"><table><thead><tr><th>Client</th><th>Activity</th><th>Property</th><th>Value</th><th>Channel</th><th>Status</th></tr></thead><tbody id="activityTable"></tbody></table></div>
+      </section>
+
+      <!-- CRM -->
+      <section class="view" id="v-crm">
+        <div class="page-head">
+          <div><h2>CRM &amp; Sales Pipeline</h2><p>Buyers, investors, diaspora clients, sellers &amp; partners — drag deals between stages</p></div>
+          <div style="display:flex;gap:9px">
+            <button class="btn btn-ghost" onclick="toast('WhatsApp Business sync: 47 new messages across 12 threads imported')">⟳ Sync WhatsApp</button>
+            <button class="btn btn-primary" onclick="openAddContact()">+ Add Contact</button>
+          </div>
+        </div>
+        <div class="grid kpis" id="crmKpis"></div>
+        <div class="section-title"><h3>Deal Pipeline</h3><span style="font-size:12px;color:var(--muted)" id="pipeTotal"></span></div>
+        <div class="kanban" id="kanban"></div>
+
+        <div class="section-title"><h3>Contacts</h3><span style="font-size:12px;color:var(--muted)">AI lead score based on engagement, budget fit, verification status &amp; response time</span></div>
+        <div class="filters" id="crmFilters">
+          <button class="chip on" data-t="all">All</button>
+          <button class="chip" data-t="Buyer">Buyers</button>
+          <button class="chip" data-t="Investor">Investors</button>
+          <button class="chip" data-t="Diaspora">Diaspora</button>
+          <button class="chip" data-t="Seller">Sellers</button>
+          <button class="chip" data-t="Partner">Partners</button>
+          <input class="inp" id="contactSearch" placeholder="Filter contacts…" style="margin-left:auto;width:200px">
+        </div>
+        <div class="card" style="overflow-x:auto"><table id="contactsTable"><thead><tr><th>Name</th><th>Segment</th><th>Based</th><th>Interest</th><th>AI Score</th><th>Owner</th><th>Last Contact</th><th></th></tr></thead><tbody></tbody></table></div>
+      </section>
+
+      <!-- PROPERTIES -->
+      <section class="view" id="v-properties">
+        <div class="page-head">
+          <div><h2>Property Management</h2><p id="propCount">12 listings across 4 markets</p></div>
+          <div style="display:flex;gap:9px">
+            <button class="btn btn-ghost" id="curToggle">Show USD</button>
+            <button class="btn btn-primary" onclick="toast('Property intake form — capture ref, title chain, survey plan & images')">+ Add Property</button>
+          </div>
+        </div>
+        <div class="filters">
+          <button class="chip on" data-mkt="all">All Markets</button>
+          <button class="chip" data-mkt="NG">🇳🇬 Lagos</button>
+          <button class="chip" data-mkt="GH">🇬🇭 Accra</button>
+          <button class="chip" data-mkt="KE">🇰🇪 Nairobi</button>
+          <button class="chip" data-mkt="ZA">🇿🇦 Johannesburg</button>
+          <select class="select" id="fType" style="margin-left:auto"><option value="all">All Types</option><option>Apartment</option><option>Detached</option><option>Terrace</option><option>Cluster</option><option>Land</option></select>
+          <select class="select" id="fStatus"><option value="all">Any Status</option><option>Available</option><option>Reserved</option><option>Under Offer</option><option>Sold</option></select>
+          <input class="inp" id="propSearch" placeholder="Search…" style="width:150px">
+        </div>
+        <div id="propGrid" class="grid prop-grid"></div>
+        <div id="propEmpty" class="card panel hide" style="text-align:center;color:var(--muted);padding:40px">No properties match these filters.</div>
+      </section>
+
+      <!-- DUE DILIGENCE -->
+      <section class="view" id="v-dd">
+        <div class="page-head">
+          <div><h2>Due Diligence &amp; Title Verification</h2><p>Market-specific legal workflows — each jurisdiction has its own statutory checks</p></div>
+          <button class="btn btn-primary" onclick="toast('New verification case opened — select property and assign counsel')">+ New Case</button>
+        </div>
+        <div class="grid kpis" style="grid-template-columns:repeat(4,1fr)">
+          <div class="card kpi"><div class="lab">Active Cases</div><div class="val">4</div><div class="sub">across 4 jurisdictions</div></div>
+          <div class="card kpi"><div class="lab">Avg. Completion</div><div class="val">18 days</div><div class="chg down">▼ 4 days vs target</div></div>
+          <div class="card kpi"><div class="lab">Blocked</div><div class="val" style="color:var(--bad)">2</div><div class="sub">title &amp; layout issues</div></div>
+          <div class="card kpi"><div class="lab">Cleared YTD</div><div class="val">37</div><div class="chg up">▲ 100% pass rate post-clearance</div></div>
+        </div>
+        <div class="section-title"><h3>Active Verification Cases</h3><span style="font-size:12px;color:var(--muted)">Click any step to mark complete</span></div>
+        <div id="ddCases" class="grid" style="gap:16px"></div>
+      </section>
+
+      <!-- DOCUMENTS -->
+      <section class="view" id="v-docs">
+        <div class="page-head">
+          <div><h2>Document Management</h2><p>Version-controlled repository with permissions, audit trail &amp; expiry tracking</p></div>
+          <button class="btn btn-primary" onclick="simulateUpload()">⬆ Upload Document</button>
+        </div>
+        <div class="grid kpis">
+          <div class="card kpi"><div class="lab">Total Documents</div><div class="val" id="docCount">1,847</div><div class="sub">across 126 properties</div></div>
+          <div class="card kpi"><div class="lab">Awaiting Signature</div><div class="val" style="color:var(--warn)">6</div><div class="sub">digital signature pending</div></div>
+          <div class="card kpi"><div class="lab">Expiring &lt; 30 days</div><div class="val" style="color:var(--bad)">3</div><div class="sub">searches &amp; clearances</div></div>
+          <div class="card kpi"><div class="lab">Storage</div><div class="val">42.8 GB</div><div class="sub">encrypted at rest (AES-256)</div></div>
+        </div>
+        <div class="section-title"><h3>Recent Documents</h3><span style="font-size:12px;color:var(--muted)">All access logged</span></div>
+        <div class="card" style="overflow-x:auto"><table><thead><tr><th>Document</th><th>Property</th><th>Version</th><th>Status</th><th>Uploaded By</th><th>Expiry</th><th></th></tr></thead><tbody id="docsTable"></tbody></table></div>
+        <div class="section-title"><h3>Audit Trail</h3></div>
+        <div class="card panel"><div id="auditLog" style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;line-height:2;color:var(--muted)"></div></div>
+      </section>
+
+      <!-- INVESTOR PORTAL -->
+      <section class="view" id="v-investor">
+        <div class="inv-hero">
+          <h2>Welcome back, Chidi</h2>
+          <p>Your diaspora portfolio with OVIS Living Property. Every figure below is settled at the CBN official rate on transaction date, with the parallel-market spread shown for transparency.</p>
+          <div class="inv-stats">
+            <div class="s"><b>$1.24M</b><small>Invested Capital</small></div>
+            <div class="s"><b>+11.4%</b><small>Blended Gross Yield</small></div>
+            <div class="s"><b>4</b><small>Active Holdings</small></div>
+            <div class="s"><b>$92,400</b><small>Distributions YTD</small></div>
+            <div class="s"><b>₦1,380<span style="font-size:12px;color:#a9d2c2"> / $1</span></b><small>Official · parallel ₦1,425 (+3.3%)</small></div>
+          </div>
+        </div>
+        <div class="two" style="margin-top:20px">
+          <div>
+            <div class="section-title" style="margin-top:4px"><h3>Investment Opportunities</h3><span style="font-size:12px;color:var(--muted)">Matched to your profile by AI</span></div>
+            <div class="grid" id="oppList" style="gap:11px"></div>
+
+            <div class="section-title"><h3>Transaction Progress</h3><span style="font-size:12px;color:var(--muted)">Villa 12, Parkview Estate · Ikoyi</span></div>
+            <div class="card panel">
+              <div class="timeline">
+                <div class="tl done"><b>Reservation Agreement signed</b><small>12 Jun 2026 · countersigned by OVIS</small></div>
+                <div class="tl done"><b>Proof of funds &amp; source-of-wealth verified</b><small>18 Jun 2026 · AML/KYC cleared</small></div>
+                <div class="tl done"><b>Land Registry search — Alausa</b><small>24 Jun 2026 · Title clean, no encumbrance registered</small></div>
+                <div class="tl done"><b>Survey plan charted at Surveyor-General</b><small>28 Jun 2026 · Not within government acquisition — charts clear</small></div>
+                <div class="tl now"><b>Deed of Assignment execution</b><small>In progress · awaiting your signature — <a href="#" onclick="event.preventDefault();toast('Digital signature request sent to your email and WhatsApp','ok')" style="color:var(--brand-3);font-weight:650">Sign now</a></small></div>
+                <div class="tl"><b>Governor's Consent application (Form 1C)</b><small>Pending · Blue Book 2026 assessment ≈ ₦52M · statutory 30 days, realistically 3 months</small></div>
+                <div class="tl"><b>Stamping, registration &amp; handover</b><small>Pending · title perfected on completion</small></div>
+              </div>
+              <div class="note"><b>Why Governor's Consent matters</b>Under the Land Use Act 1978, all land is vested in the Governor. Any transfer of land held under a Certificate of Occupancy requires the Governor's written consent — without it the sale is not legally recognised, however genuine the C of O. OVIS will not mark a transaction complete until consent is granted and the deed registered.</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-title" style="margin-top:4px"><h3>Your Documents</h3><button class="lnk" onclick="go('docs')">Vault →</button></div>
+            <div class="card panel" id="invDocs"></div>
+            <div class="section-title"><h3>Upload</h3></div>
+            <div class="card panel">
+              <div class="dropzone" onclick="simulateUpload()">
+                <div style="font-size:22px">⬆</div>
+                <div style="margin-top:6px;font-weight:650;font-size:13px">Drag &amp; drop or click to upload</div>
+                <small style="font-size:11.5px">PDF, JPG, PNG · Max 25MB · AES-256 encrypted</small>
+              </div>
+            </div>
+            <div class="section-title"><h3>Your Consultant</h3></div>
+            <div class="card panel">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div class="avatar" style="width:46px;height:46px;background:var(--brand-3);color:#fff;font-size:16px">AK</div>
+                <div style="flex:1"><b style="font-size:13.5px">Amara Koné</b><br><small style="color:var(--muted);font-size:11.5px">Senior Consultant · Lagos<br>LASRERA/LG/2291 · ESVARBON 4471</small></div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:13px">
+                <button class="btn btn-wa btn-sm" style="flex:1" onclick="toast('Opening WhatsApp Business thread with Amara Koné','ok')">WhatsApp</button>
+                <button class="btn btn-ghost btn-sm" style="flex:1" onclick="toast('Secure in-platform message thread opened')">Message</button>
+              </div>
+            </div>
+            <div class="card panel ai" style="margin-top:16px">
+              <div class="aihead"><span class="aibadge">AI</span><h4 style="font-size:13.5px">Matched for you</h4></div>
+              <div class="ai-item">Based on your Ikoyi holding and stated 5-year horizon, the <b>Chevron corridor</b> offers materially better income (5.85% vs 3.09%) at roughly a quarter of the entry price.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+<div class="toast-wrap" id="toasts"></div>
+<div class="demo-badge">PROTOTYPE · SAMPLE DATA</div>
+
+<script>
+/* ============ FX & FORMAT ============ */
+const FX={NGN:1380,GHS:11.55,KES:129.5,ZAR:16.46,USD:1};
+const SYM={NGN:'₦',GHS:'₵',KES:'KSh',ZAR:'R',USD:'$'};
+const MKT={NG:{flag:'🇳🇬',city:'Lagos',cur:'NGN'},GH:{flag:'🇬🇭',city:'Accra',cur:'USD'},KE:{flag:'🇰🇪',city:'Nairobi',cur:'KES'},ZA:{flag:'🇿🇦',city:'Johannesburg',cur:'ZAR'}};
+let showUSD=false;
+function fmt(n,cur){
+  if(n>=1e9)return SYM[cur]+(n/1e9).toFixed(2)+'bn';
+  if(n>=1e6)return SYM[cur]+(n/1e6).toFixed(n>=1e8?0:1)+'M';
+  if(n>=1e3)return SYM[cur]+(n/1e3).toFixed(0)+'K';
+  return SYM[cur]+n;
+}
+function usd(n,cur){return fmt(Math.round(n/FX[cur]),'USD');}
+function price(p){return showUSD?usd(p.price,p.cur):fmt(p.price,p.cur);}
+function priceAlt(p){return showUSD?fmt(p.price,p.cur)+' local':usd(p.price,p.cur)+' @ official rate';}
+
+/* ============ DATA ============ */
+const IMG={villa:"https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=800&q=70&auto=format&fit=crop",apt:"https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800&q=70&auto=format&fit=crop",house:"https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=800&q=70&auto=format&fit=crop",tower:"https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800&q=70&auto=format&fit=crop",land:"https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800&q=70&auto=format&fit=crop",modern:"https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800&q=70&auto=format&fit=crop",pent:"https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800&q=70&auto=format&fit=crop",estate:"https://images.unsplash.com/photo-1580587771525-78b9dba3b914?w=800&q=70&auto=format&fit=crop",duplex:"https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800&q=70&auto=format&fit=crop",cluster:"https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=800&q=70&auto=format&fit=crop",town:"https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800&q=70&auto=format&fit=crop",plot:"https://images.unsplash.com/photo-1516156008625-3a9d6067fab5?w=800&q=70&auto=format&fit=crop"};
+
+let props=[
+ {id:1,ref:"OVIS/LOS/26/0142",mkt:"NG",cur:"NGN",name:"Villa 12, Parkview Estate",area:"Ikoyi, Lagos",type:"Detached",price:1250000000,beds:5,baths:5,size:"640 m²",yield:"3.09%",status:"Reserved",img:IMG.villa,
+  title:"C of O + Governor's Consent (perfected)",titleClass:"t-green",
+  desc:"5-bedroom detached duplex with 2 BQ in Parkview Estate. All rooms en-suite, fitted kitchen, POP ceilings, private borehole and 60kVA standby generator. Title fully perfected — consent granted and deed registered.",
+  legal:[["Title instrument","Certificate of Occupancy (99-yr right of occupancy)"],["Governor's Consent","Granted — 14 Mar 2026"],["Registration","Vol. 2291 / Page 84 / Book 18"],["Survey plan","Charted clear — not in acquisition"],["Land Use Charge","Paid to 2026 · owner-occupied 0.076%"],["Blue Book 2026 assessment","₦68M perfection cost (already borne)"]],
+  flag:null},
+ {id:2,ref:"OVIS/LOS/26/0188",mkt:"NG",cur:"NGN",name:"Admiralty Court, Block C",area:"Lekki Phase 1, Lagos",type:"Apartment",price:405000000,beds:3,baths:3,size:"185 m²",yield:"3.95%",status:"Available",img:IMG.apt,
+  title:"C of O · Consent in progress",titleClass:"t-gold",
+  desc:"3-bedroom apartment, all en-suite, with BQ. Serviced block with lift, gym and 24/7 power. Lekki Phase 1 remains the most liquid rental submarket on the Island.",
+  legal:[["Title instrument","Certificate of Occupancy (Global — estate)"],["Governor's Consent","Application filed 2 Jul 2026 (Form 1C)"],["Registration","Pending consent"],["Survey plan","Charted clear"],["Blue Book 2026 assessment","₦40–90M range for Lekki Ph1"],["Service charge","₦4.2M/yr incl. diesel levy"]],
+  flag:null},
+ {id:3,ref:"OVIS/LOS/26/0203",mkt:"NG",cur:"NGN",name:"Chevron Drive Terrace",area:"Chevron, Lekki, Lagos",type:"Terrace",price:285000000,beds:4,baths:4,size:"240 m²",yield:"5.85%",status:"Available",img:IMG.duplex,
+  title:"Deed of Assignment · Consent pending",titleClass:"t-gold",
+  desc:"4-bedroom terrace duplex with BQ on the Chevron axis — the highest-yielding corridor in Lagos at 5.85% gross, materially ahead of Ikoyi at 3.09%. Strong expatriate and corporate tenant base.",
+  legal:[["Title instrument","Deed of Assignment (unperfected)"],["Governor's Consent","Not yet applied — seller's chain requires perfection first"],["Root of title","C of O held by original grantee, 1998"],["Survey plan","Charted clear"],["Risk note","Buyer must budget consent + stamp duty + registration ≈ 3% of assessed value"]],
+  flag:null},
+ {id:4,ref:"OVIS/LOS/26/0219",mkt:"NG",cur:"NGN",name:"Eleko Plot 47",area:"Ibeju-Lekki, Lagos",type:"Land",price:32000000,beds:0,baths:0,size:"500 m² (plot)",yield:"—",status:"Available",img:IMG.land,
+  title:"Excised &amp; Gazetted · Gazette No. 41 Vol. 18",titleClass:"t-blue",
+  desc:"500 m² residential plot on the Eleko axis, within the Lekki Free Trade Zone catchment. Land released from government acquisition by excision and confirmed in the state gazette.",
+  legal:[["Title instrument","Excision (family land released from acquisition)"],["Gazette","No. 41, Vol. 18 — confirmed at Lands Bureau"],["Survey plan","Charted — not within committed land"],["Layout approval","⚠ Estate layout NOT confirmed approved"],["Omonile settlement","₦1.8M budgeted (foundation + fence levies)"],["Corridor driver","Dangote Refinery, Lekki Deep Sea Port, Coastal Highway"]],
+  flag:"LAYOUT UNVERIFIED"},
+ {id:5,ref:"OVIS/ACC/26/0071",mkt:"GH",cur:"USD",name:"Manora Residence, Unit 4B",area:"Airport Residential, Accra",type:"Apartment",price:215000,beds:2,baths:2,size:"128 m²",yield:"8.2%",status:"Available",img:IMG.modern,
+  title:"Land Title Certificate · 50-yr leasehold",titleClass:"t-green",
+  desc:"2-bedroom apartment in Accra's highest-value residential district, minutes from Kotoka International. Prime Accra is quoted and transacted in USD, insulating buyers from cedi volatility.",
+  legal:[["Tenure","Leasehold — 50 years (non-citizen maximum, Art. 266)"],["Title instrument","Land Title Certificate (Accra registration district)"],["Lands Commission search","Clear — GELIS, 8 Jul 2026 (₵237.50)"],["Site plan","SMD-approved, beacons verified"],["Stamp duty","1% of consideration — buyer"],["Rent advance convention","12–24 months payable upfront if let"]],
+  flag:null},
+ {id:6,ref:"OVIS/ACC/26/0084",mkt:"GH",cur:"USD",name:"Trasacco Valley Villa 27",area:"East Legon, Accra",type:"Detached",price:685000,beds:4,baths:4,size:"390 m²",yield:"6.8%",status:"Under Offer",img:IMG.estate,
+  title:"Land Title Certificate · 99-yr leasehold",titleClass:"t-green",
+  desc:"4-bedroom detached villa in Ghana's most prestigious gated community. Full title registration, mature landscaping, staff quarters and estate security.",
+  legal:[["Tenure","Leasehold — 99 years (Ghanaian citizen holding)"],["⚠ Non-citizen note","Foreign buyer would be capped at 50 yrs (renewable) under Art. 266"],["Title instrument","Land Title Certificate"],["Lands Commission search","Clear — 2 Jul 2026"],["Litigation check","No caveat or caution registered"],["Property rate","Payable to La Dade-Kotopon Assembly"]],
+  flag:null},
+ {id:7,ref:"OVIS/ACC/26/0096",mkt:"GH",cur:"USD",name:"Cantonments City, Tower B",area:"Cantonments, Accra",type:"Apartment",price:420000,beds:3,baths:3,size:"210 m²",yield:"7.4%",status:"Available",img:IMG.tower,
+  title:"Indenture registered · Title pending",titleClass:"t-gold",
+  desc:"3-bedroom apartment in the embassy belt. Diplomatic and INGO tenant base on multi-year contracts — the most stable rental demand in Accra.",
+  legal:[["Tenure","Leasehold — 50 yrs available to non-citizens"],["Title instrument","Indenture registered; Land Title Certificate in process"],["Important","An indenture proves the transaction, not ownership — title registration is the protection"],["Lands Commission","First registration submitted, 30-day gazette period running"],["Expected completion","3–6 months (first registration)"]],
+  flag:null},
+ {id:8,ref:"OVIS/NBO/26/0055",mkt:"KE",cur:"KES",name:"Bliss Court, Kilimani",area:"Kilimani, Nairobi",type:"Apartment",price:13500000,beds:2,baths:2,size:"112 m²",yield:"7.4%",status:"Available",img:IMG.apt,
+  title:"Title Deed (sectional) · 99-yr leasehold",titleClass:"t-green",
+  desc:"2-bedroom apartment in Kilimani, completing Dec 2026. Nairobi suburbs average 7.4% gross yield (HassConsult Q1 2026) against 5.3% in satellite towns.",
+  legal:[["Tenure","Leasehold — 99 years"],["Title instrument","Sectional Title Deed"],["Ardhisasa search","Clear — 11 Jul 2026 (owner approved request)"],["Encumbrance","None registered"],["Stamp duty","4% (Nairobi is a gazetted urban area)"],["Foreign buyers","Permitted — leasehold only, 99-yr constitutional cap"]],
+  flag:null},
+ {id:9,ref:"OVIS/NBO/26/0062",mkt:"KE",cur:"KES",name:"Bogani Park House",area:"Karen, Nairobi",type:"Detached",price:95000000,beds:4,baths:4,size:"420 m² + DSQ",yield:"4.2%",status:"Available",img:IMG.house,
+  title:"Freehold Title Deed",titleClass:"t-red",
+  desc:"4-bedroom family home with DSQ on half an acre in Karen. Karen recorded the strongest year-on-year land appreciation in the Nairobi suburbs at +8.5% (HassConsult Q1 2026).",
+  legal:[["Tenure","FREEHOLD"],["⚠ Critical restriction","Article 65 — a non-citizen may hold land on leasehold only, max 99 yrs. Freehold cannot be transferred to a non-citizen."],["Required action","Convert to 99-yr leasehold, or transfer to a wholly Kenyan-owned vehicle"],["Ardhisasa search","Clear — proprietor matches seller"],["Land Control Board","Consent not required (not agricultural)"],["Capital Gains Tax","15% of net gain — seller"]],
+  flag:"FOREIGN BUYER RESTRICTED"},
+ {id:10,ref:"OVIS/NBO/26/0078",mkt:"KE",cur:"KES",name:"Syokimau Plot, 50×100",area:"Syokimau, Nairobi",type:"Land",price:5800000,beds:0,baths:0,size:"⅛ acre (50×100 ft)",yield:"—",status:"Reserved",img:IMG.plot,
+  title:"Title Deed · LCB consent required",titleClass:"t-gold",
+  desc:"Eighth-acre serviced plot in Syokimau, on the Mombasa Road corridor near the SGR terminus. Satellite-town land averaged +0.5% quarter-on-quarter — the slowest growth in five years.",
+  legal:[["Tenure","Leasehold — 99 years"],["Title instrument","Title Deed"],["Land Control Board","Consent required — LCB Form 1 filed in triplicate"],["Board sitting","Next sitting 14 Aug 2026 (classic delay point)"],["Survey of Kenya","Deed plan matches physical beacons"],["Stamp duty","4% urban rate applies"]],
+  flag:null},
+ {id:11,ref:"OVIS/JNB/26/0031",mkt:"ZA",cur:"ZAR",name:"Melrose Arch, Apt 1204",area:"Melrose Arch, Johannesburg",type:"Apartment",price:3450000,beds:2,baths:2,size:"118 m²",yield:"6.1%",status:"Available",img:IMG.pent,
+  title:"Sectional Title · Freehold ownership",titleClass:"t-green",
+  desc:"2-bedroom apartment in Melrose Arch, Johannesburg's premier mixed-use precinct. Full backup power and water — a decisive factor in the current market.",
+  legal:[["Ownership type","Sectional Title (section + undivided share of common property)"],["Foreign ownership","PERMITTED — registered 100% in personal name"],["Body corporate levy","R4,800/month"],["Municipal rates","Separate CoJ account — levies do not include rates"],["Transfer duty","R106,784 + 11% above R2,994,800"],["Backup power","Full solar + inverter, 12-hr autonomy"]],
+  flag:null},
+ {id:12,ref:"OVIS/JNB/26/0044",mkt:"ZA",cur:"ZAR",name:"Bryanston Cluster 8",area:"Bryanston, Johannesburg",type:"Cluster",price:5200000,beds:4,baths:3,size:"310 m² erf",yield:"8.4%",status:"Reserved",img:IMG.cluster,
+  title:"Freehold erf · Title deed",titleClass:"t-green",
+  desc:"4-bedroom cluster home in a secured Bryanston complex. Freestanding house on its own erf within a walled estate — the dominant northern-suburbs product.",
+  legal:[["Ownership type","Freehold erf"],["Foreign ownership","PERMITTED — no nationality restriction in South Africa"],["Conveyancer","Appointed by seller, fee borne by buyer (SA convention)"],["Transfer duty","R106,784 + 11% above R2,994,800 ≈ R348,000"],["Compliance certs","Electrical, gas, beetle, plumbing, electric fence"],["Registration","Deeds Office — 8–12 weeks from accepted OTP"]],
+  flag:null}
+];
+
+let contacts=[
+ {n:"Chidi Okafor",t:"Buyer",loc:"Lagos, NG 🇳🇬",int:"Villa 12, Parkview Estate",own:"AK",last:"2h ago",score:94,ch:"WhatsApp"},
+ {n:"Fatou Aidara",t:"Diaspora",loc:"Paris, FR 🇫🇷",int:"Accra — Airport Residential",own:"KA",last:"5h ago",score:81,ch:"WhatsApp"},
+ {n:"David Mensah",t:"Investor",loc:"London, UK 🇬🇧",int:"Cantonments City Tower B",own:"KA",last:"1d ago",score:88,ch:"Email"},
+ {n:"Zanele Mbeki",t:"Buyer",loc:"Johannesburg, ZA 🇿🇦",int:"Bryanston Cluster 8",own:"TM",last:"1d ago",score:76,ch:"Phone"},
+ {n:"Ibrahim Diallo",t:"Investor",loc:"Dubai, AE 🇦🇪",int:"Lagos commercial portfolio",own:"AK",last:"2d ago",score:72,ch:"WhatsApp"},
+ {n:"Grace Achieng",t:"Seller",loc:"Nairobi, KE 🇰🇪",int:"Listing — Bogani Park, Karen",own:"NW",last:"2d ago",score:58,ch:"WhatsApp"},
+ {n:"Kofi Mensah Partners",t:"Partner",loc:"Accra, GH 🇬🇭",int:"Referral agreement — diaspora",own:"KA",last:"3d ago",score:65,ch:"Email"},
+ {n:"Amina Yusuf",t:"Diaspora",loc:"Toronto, CA 🇨🇦",int:"Nairobi — Syokimau plots",own:"NW",last:"4d ago",score:83,ch:"WhatsApp"}
+];
+
+let pipeline={
+ "New Lead":[{n:"Amina Yusuf",p:"Syokimau Plot 50×100",v:5800000,c:"KES",w:"NW"},{n:"Ibrahim Diallo",p:"Lagos commercial",v:900000000,c:"NGN",w:"AK"}],
+ "Qualified":[{n:"Fatou Aidara",p:"Manora Residence 4B",v:215000,c:"USD",w:"KA"},{n:"David Mensah",p:"Cantonments Tower B",v:420000,c:"USD",w:"KA"}],
+ "Viewing":[{n:"Grace Achieng",p:"Bliss Court, Kilimani",v:13500000,c:"KES",w:"NW"}],
+ "Negotiation":[{n:"Zanele Mbeki",p:"Bryanston Cluster 8",v:5200000,c:"ZAR",w:"TM"},{n:"T. Adeyemi",p:"Trasacco Valley Villa 27",v:685000,c:"USD",w:"KA"}],
+ "Closing":[{n:"Chidi Okafor",p:"Villa 12, Parkview Estate",v:1250000000,c:"NGN",w:"AK"}]
+};
+
+const ddCases=[
+ {ref:"OVIS/LOS/26/0219",prop:"Eleko Plot 47 · Ibeju-Lekki",mkt:"NG",counsel:"Adebayo & Co.",status:"blocked",
+  steps:[["Land Registry search — Lagos Lands Bureau, Alausa","Complete · no encumbrance registered",1],
+   ["Survey plan charting — Surveyor-General's Office","Complete · charts clear, not within committed land",1],
+   ["Excision & gazette verification","Complete · Gazette No. 41 Vol. 18 confirmed",1],
+   ["Family/community consent — head of family + principal members","Complete · executed by 4 principal members",1],
+   ["Approved layout plan confirmation","BLOCKED · estate layout not on the state's approved schedule. Plot number must appear on an approved layout before marketing continues.",-1],
+   ["Physical inspection & omonile engagement","Complete · ₦1.8M levies budgeted",1],
+   ["Governor's Consent / perfection route","Not started · dependent on layout resolution",0]]},
+ {ref:"OVIS/NBO/26/0062",prop:"Bogani Park House · Karen",mkt:"KE",counsel:"Mwangi Kimani Advocates",status:"blocked",
+  steps:[["Ardhisasa land search","Complete · proprietor matches seller, no caveat",1],
+   ["Title deed authentication","Complete · deed plan matches Survey of Kenya record",1],
+   ["Encumbrance & charge check","Complete · no bank charge registered",1],
+   ["Buyer citizenship & tenure eligibility","BLOCKED · title is FREEHOLD and buyer is a non-citizen. Article 65 permits leasehold only, capped at 99 years.",-1],
+   ["Land Control Board consent","Not required · property is not agricultural",1],
+   ["Rates & land rent clearance","In progress · county certificate requested",0],
+   ["Conversion to leasehold OR Kenyan-owned vehicle","Not started · awaiting client instruction on structure",0]]},
+ {ref:"OVIS/ACC/26/0096",prop:"Cantonments City Tower B · Accra",mkt:"GH",counsel:"Bentil & Partners",status:"active",
+  steps:[["Lands Commission search — GELIS portal","Complete · ₵237.50, clear result",1],
+   ["Site plan verification — Survey & Mapping Division","Complete · beacons verified on site",1],
+   ["Indenture review & execution witness check","Complete · two independent witnesses confirmed",1],
+   ["Tenure & lease term eligibility (Art. 266)","Complete · 50-yr leasehold structure confirmed for non-citizen buyer",1],
+   ["Stamp duty payment & GRA endorsement","In progress · 1% assessed, payment lodged",0],
+   ["First registration — 30-day gazette objection period","In progress · published 4 Jul, expires 3 Aug 2026",0],
+   ["Land Title Certificate issuance","Pending · 3–6 months typical for first registration",0]]},
+ {ref:"OVIS/JNB/26/0044",prop:"Bryanston Cluster 8 · Johannesburg",mkt:"ZA",counsel:"Van Wyk Conveyancers",status:"active",
+  steps:[["Deeds Office search & title verification","Complete · freehold erf, clean title",1],
+   ["FICA identity & source-of-funds verification","Complete · buyer and seller cleared",1],
+   ["Offer to Purchase executed","Complete · signed 28 Jun 2026",1],
+   ["Bond approval","Complete · granted at 85% LTV",1],
+   ["Rates clearance certificate — City of Johannesburg","In progress · typical 2–3 week turnaround",0],
+   ["Compliance certificates (electrical, gas, beetle, plumbing, fence)","In progress · 3 of 5 issued",0],
+   ["Transfer duty payment & Deeds Office lodgement","Pending · ≈R348,000 assessed",0]]}
+];
+
+const docs=[
+ ["Certificate_of_Occupancy_Parkview12.pdf","Villa 12, Parkview Estate","v3","Verified","A. Koné","—","t-green"],
+ ["Governors_Consent_Form1C_0188.pdf","Admiralty Court, Block C","v1","Awaiting Signature","A. Koné","—","t-gold"],
+ ["Gazette_No41_Vol18_Excision.pdf","Eleko Plot 47","v1","Verified","O. Adebayo","—","t-green"],
+ ["Lands_Commission_Search_0096.pdf","Cantonments City Tower B","v2","Verified","K. Asante","3 Oct 2026","t-green"],
+ ["Ardhisasa_Search_Certificate_0062.pdf","Bogani Park House","v1","Expiring","N. Wanjiru","11 Aug 2026","t-red"],
+ ["Deeds_Office_Search_JNB0044.pdf","Bryanston Cluster 8","v1","Verified","T. Mokoena","—","t-green"],
+ ["Rates_Clearance_Application.pdf","Bryanston Cluster 8","v2","In Progress","T. Mokoena","—","t-blue"],
+ ["Survey_Plan_Charted_0203.pdf","Chevron Drive Terrace","v1","Verified","A. Koné","—","t-green"]
+];
+
+const audit=[
+ "2026-07-21 09:14:02  A.Koné       VIEW      Certificate_of_Occupancy_Parkview12.pdf (v3)   ip 102.89.x.x",
+ "2026-07-21 08:47:31  C.Okafor     DOWNLOAD  Deed_of_Assignment_Draft_v2.pdf                 portal",
+ "2026-07-20 17:22:09  O.Adebayo    UPLOAD    Gazette_No41_Vol18_Excision.pdf (v1)            counsel",
+ "2026-07-20 15:03:55  N.Wanjiru    FLAG      Ardhisasa_Search_Certificate_0062.pdf expiry    system",
+ "2026-07-20 11:38:17  K.Asante     SHARE     Lands_Commission_Search_0096.pdf → D.Mensah     permissioned",
+ "2026-07-19 16:55:40  SYSTEM       ALERT     Blue Book 2026 reassessment applied to 4 deals  automated"
+];
+
+const opps=[
+ {name:"Chevron Drive Terrace — Lekki",loc:"Chevron axis, Lagos 🇳🇬",img:IMG.duplex,min:"$50,000",y:"5.85%",term:"5 yr",raised:72,note:"Highest gross yield in Lagos"},
+ {name:"Manora Residence — Airport Residential",loc:"Accra, Ghana 🇬🇭",img:IMG.modern,min:"$30,000",y:"8.2%",term:"4 yr",raised:44,note:"USD-denominated, no cedi exposure"},
+ {name:"Bliss Court — Kilimani",loc:"Nairobi, Kenya 🇰🇪",img:IMG.apt,min:"$25,000",y:"7.4%",term:"3 yr",raised:88,note:"Completing Dec 2026"}
+];
+
+/* ============ UI HELPERS ============ */
+function toast(msg,type){
+  const t=document.createElement('div');t.className='toast '+(type||'');t.textContent=msg;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transition='.3s';setTimeout(()=>t.remove(),300);},3600);
+}
+function statusTag(s){const m={Available:'t-green',Reserved:'t-gold','Under Offer':'t-blue',Sold:'t-gray'};return `<span class="tag ${m[s]||'t-gray'}">${s}</span>`;}
+function initials(n){return n.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();}
+function scoreColor(s){return s>=85?'var(--ok)':s>=70?'var(--gold)':'var(--muted)';}
+
+/* ============ DASHBOARD ============ */
+function totalPortfolioUSD(){return props.reduce((a,p)=>a+p.price/FX[p.cur],0);}
+function pipelineUSD(){let t=0;Object.values(pipeline).forEach(a=>a.forEach(d=>t+=d.v/FX[d.c]));return t;}
+function renderKpis(){
+  const pv=totalPortfolioUSD(),pl=pipelineUSD();
+  const avail=props.filter(p=>p.status==='Available').length;
+  document.getElementById('kpiRow').innerHTML=`
+   <div class="card kpi"><div class="lab">Portfolio Value</div><div class="val">${fmt(Math.round(pv),'USD')}</div><div class="sub">4 markets · USD equivalent</div><div class="chg up">▲ 12.4% vs Q2</div></div>
+   <div class="card kpi"><div class="lab">Active Listings</div><div class="val">${props.length}</div><div class="sub">${avail} available · ${props.length-avail} committed</div><div class="chg up">▲ 8 added this month</div></div>
+   <div class="card kpi"><div class="lab">Pipeline Value</div><div class="val">${fmt(Math.round(pl),'USD')}</div><div class="sub">${Object.values(pipeline).flat().length} open deals</div><div class="chg up">▲ 23% QoQ</div></div>
+   <div class="card kpi"><div class="lab">Title Risk Exposure</div><div class="val" style="color:var(--bad)">2</div><div class="sub">listings blocked in due diligence</div><div class="chg down">▼ requires action</div></div>`;
+  document.getElementById('navProps').textContent=props.length;
+}
+function renderTeam(){
+  const t=[["AK","Amara Koné","Lagos","$4.2M",14,"var(--brand-3)"],["TM","Thabo Mokoena","Johannesburg","$3.6M",11,"var(--gold)"],["NW","Nadia Wanjiru","Nairobi","$2.9M",9,"var(--info)"],["KA","Kwame Asante","Accra","$2.1M",7,"var(--purple)"]];
+  document.getElementById('teamTable').innerHTML=t.map(r=>`<tr><td><div class="person"><div class="mini-av" style="background:${r[5]}">${r[0]}</div><div><b>${r[1]}</b><small>${r[2]}</small></div></div></td><td style="text-align:right"><b>${r[3]}</b><br><small style="color:var(--ok)">${r[4]} deals</small></td></tr>`).join('');
+}
+function renderActivity(){
+  const a=[["Chidi Okafor","Deed of Assignment issued for signature","Villa 12, Parkview Estate","₦1.25bn","WhatsApp","In Progress","t-gold"],
+   ["Fatou Aidara","Requested title verification","Manora Residence 4B","$215,000","WhatsApp","Verifying","t-blue"],
+   ["David Mensah","New enquiry — diaspora (UK)","Cantonments City Tower B","$420,000","Email","New Lead","t-blue"],
+   ["Zanele Mbeki","FICA & source of funds cleared","Bryanston Cluster 8","R5.2M","Portal","Verified","t-green"],
+   ["Grace Achieng","Flagged — freehold/non-citizen conflict","Bogani Park House","KSh95M","Phone","Blocked","t-red"]];
+  document.getElementById('activityTable').innerHTML=a.map(r=>`<tr><td><div class="person"><div class="mini-av">${initials(r[0])}</div><b>${r[0]}</b></div></td><td>${r[1]}</td><td style="color:var(--muted)">${r[2]}</td><td><b>${r[3]}</b></td><td>${r[4]==='WhatsApp'?'<span class="tag t-green">WhatsApp</span>':`<span class="tag t-gray">${r[4]}</span>`}</td><td><span class="tag ${r[6]}">${r[5]}</span></td></tr>`).join('');
+}
+
+/* ============ CRM ============ */
+function renderCrmKpis(){
+  const dia=contacts.filter(c=>c.t==='Diaspora').length;
+  document.getElementById('crmKpis').innerHTML=`
+   <div class="card kpi"><div class="lab">Total Contacts</div><div class="val">${contacts.length}</div><div class="sub">of 1,284 in full database</div></div>
+   <div class="card kpi"><div class="lab">Open Deals</div><div class="val">${Object.values(pipeline).flat().length}</div><div class="sub">${fmt(Math.round(pipelineUSD()),'USD')} weighted</div></div>
+   <div class="card kpi"><div class="lab">Diaspora Segment</div><div class="val">${dia}</div><div class="sub">UK, France, Canada, UAE</div><div class="chg up">▲ 34% QoQ enquiries</div></div>
+   <div class="card kpi"><div class="lab">WhatsApp Threads</div><div class="val">47</div><div class="sub">primary client channel</div></div>`;
+  document.getElementById('navLeads').textContent=contacts.length;
+}
+let contactFilter='all',contactQuery='';
+function renderContacts(){
+  const tb=document.querySelector('#contactsTable tbody');
+  const list=contacts.filter(c=>(contactFilter==='all'||c.t===contactFilter)&&(c.n+c.int+c.loc).toLowerCase().includes(contactQuery));
+  tb.innerHTML=list.length?list.map(c=>`
+   <tr><td><div class="person"><div class="mini-av">${initials(c.n)}</div><b>${c.n}</b></div></td>
+   <td><span class="tag ${{Buyer:'t-green',Investor:'t-gold',Diaspora:'t-blue',Seller:'t-gray',Partner:'t-purple'}[c.t]}">${c.t}</span></td>
+   <td>${c.loc}</td><td style="color:var(--muted)">${c.int}</td>
+   <td><span class="score" style="color:${scoreColor(c.score)}">${c.score}<span class="bar"><i style="width:${c.score}%;background:${scoreColor(c.score)}"></i></span></span></td>
+   <td><span class="mini-av" style="width:23px;height:23px;font-size:9.5px;margin:0">${c.own}</span></td>
+   <td style="color:var(--muted)">${c.last}<br><small style="font-size:10.5px">${c.ch}</small></td>
+   <td style="text-align:right;white-space:nowrap"><button class="btn btn-wa btn-sm" onclick="toast('WhatsApp thread opened with ${c.n}','ok')">WA</button> <button class="btn btn-ghost btn-sm" onclick="toast('Opening full profile: ${c.n} — ${c.t}, ${c.loc}')">Open</button></td></tr>`).join('')
+   :'<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:26px">No contacts match.</td></tr>';
+}
+function renderKanban(){
+  const k=document.getElementById('kanban');
+  k.innerHTML=Object.entries(pipeline).map(([stage,cards])=>{
+    const tot=cards.reduce((a,c)=>a+c.v/FX[c.c],0);
+    return `<div class="kcol" data-stage="${stage}">
+      <h5>${stage}<span class="n">${cards.length}</span></h5>
+      <div class="tot">${cards.length?fmt(Math.round(tot),'USD'):'—'}</div>
+      ${cards.map((c,i)=>`<div class="kcard" draggable="true" data-stage="${stage}" data-i="${i}">
+        <b>${c.n}</b><div class="pr">${c.p}</div>
+        <div class="amt">${fmt(c.v,c.c)}</div>
+        <div class="meta"><span class="mini-av" style="width:21px;height:21px;font-size:9.5px;margin:0">${c.w}</span><small>${fmt(Math.round(c.v/FX[c.c]),'USD')}</small></div>
+      </div>`).join('')}
+    </div>`;}).join('');
+  document.getElementById('pipeTotal').textContent=fmt(Math.round(pipelineUSD()),'USD')+' total weighted value';
+  bindDrag();
+}
+let dragSrc=null;
+function bindDrag(){
+  document.querySelectorAll('.kcard').forEach(c=>{
+    c.addEventListener('dragstart',e=>{dragSrc={stage:c.dataset.stage,i:+c.dataset.i};c.classList.add('dragging');e.dataTransfer.effectAllowed='move';});
+    c.addEventListener('dragend',()=>c.classList.remove('dragging'));
+  });
+  document.querySelectorAll('.kcol').forEach(col=>{
+    col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('over');});
+    col.addEventListener('dragleave',()=>col.classList.remove('over'));
+    col.addEventListener('drop',e=>{
+      e.preventDefault();col.classList.remove('over');
+      if(!dragSrc)return;
+      const target=col.dataset.stage;
+      if(target===dragSrc.stage){dragSrc=null;return;}
+      const deal=pipeline[dragSrc.stage].splice(dragSrc.i,1)[0];
+      pipeline[target].push(deal);
+      renderKanban();renderCrmKpis();renderKpis();updateCharts();
+      toast(`${deal.n} moved to ${target}`+(target==='Closing'?' — triggering completion workflow':''),'ok');
+      dragSrc=null;
+    });
+  });
+}
+
+/* ============ PROPERTIES ============ */
+let fMkt='all';
+function renderProps(){
+  const type=document.getElementById('fType').value,st=document.getElementById('fStatus').value,q=document.getElementById('propSearch').value.toLowerCase();
+  const list=props.filter(p=>(fMkt==='all'||p.mkt===fMkt)&&(type==='all'||p.type===type)&&(st==='all'||p.status===st)&&(p.name+p.area+p.ref+p.type).toLowerCase().includes(q));
+  document.getElementById('propGrid').innerHTML=list.map(p=>`
+   <div class="card prop" onclick="openProp(${p.id})">
+     <div class="ph" style="background-image:url('${p.img}')">
+       <div class="status">${statusTag(p.status)}</div>
+       ${p.flag?`<div class="flag">⚠ ${p.flag}</div>`:''}
+       <div class="price"><b>${price(p)}</b><small>${priceAlt(p)}</small></div>
+     </div>
+     <div class="pb">
+       <div class="ref">${MKT[p.mkt].flag} ${p.ref}</div>
+       <h4>${p.name}</h4>
+       <div class="loc">${p.area}</div>
+       <div class="title-row"><span class="tag ${p.titleClass}">${p.title}</span></div>
+       <div class="feats">${p.beds?`<span>${p.beds} bed</span><span>${p.baths} bath</span>`:`<span>${p.type}</span>`}<span>${p.size}</span>${p.yield!=='—'?`<span class="yld">${p.yield} yield</span>`:''}</div>
+     </div>
+   </div>`).join('');
+  document.getElementById('propEmpty').classList.toggle('hide',list.length>0);
+  document.getElementById('propCount').textContent=`${list.length} of ${props.length} listings · Lagos, Accra, Nairobi, Johannesburg`;
+}
+function openProp(id){
+  const p=props.find(x=>x.id===id);
+  document.getElementById('modal').className='modal';
+  document.getElementById('modal').innerHTML=`
+   <div class="mh" style="background-image:url('${p.img}')">
+     <button class="mclose" onclick="closeModal()">✕</button>
+     <div style="position:absolute;left:19px;bottom:15px;display:flex;gap:7px;align-items:center">${statusTag(p.status)}${p.flag?`<span class="tag t-red">⚠ ${p.flag}</span>`:''}</div>
+   </div>
+   <div class="mb">
+     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
+       <div><div class="ref" style="font-size:10.5px;color:var(--muted);font-weight:650">${MKT[p.mkt].flag} ${p.ref}</div>
+         <h3 style="margin-top:3px">${p.name}</h3>
+         <div style="color:var(--muted);font-size:12.5px;margin-top:3px">${p.area} · ${p.type}</div></div>
+       <div style="text-align:right;flex-shrink:0"><div style="font-size:21px;font-weight:780;color:var(--brand)">${fmt(p.price,p.cur)}</div>
+         <small style="color:var(--muted);font-size:11.5px">${usd(p.price,p.cur)} @ official rate</small>
+         ${p.yield!=='—'?`<div style="color:var(--ok);font-weight:750;font-size:12.5px;margin-top:3px">${p.yield} gross yield</div>`:''}</div>
+     </div>
+     <div class="tabs" id="ptabs">
+       <button class="on" data-tab="ov">Overview</button>
+       <button data-tab="lg">Title &amp; Legal</button>
+       <button data-tab="fi">Financials</button>
+     </div>
+     <div class="tabpane on" id="tab-ov">
+       <div class="spec">
+         <div class="s"><small>Bedrooms</small><b>${p.beds||'—'}</b></div>
+         <div class="s"><small>Bathrooms</small><b>${p.baths||'—'}</b></div>
+         <div class="s"><small>Size</small><b style="font-size:12.5px">${p.size}</b></div>
+         <div class="s"><small>Type</small><b style="font-size:12.5px">${p.type}</b></div>
+       </div>
+       <p style="color:#3d4d47;font-size:13px;line-height:1.65">${p.desc}</p>
+     </div>
+     <div class="tabpane" id="tab-lg">
+       <div class="deflist">${p.legal.map(l=>`<div class="r"><span>${l[0]}</span><b>${l[1]}</b></div>`).join('')}</div>
+       ${p.flag?`<div class="note bad"><b>⚠ ${p.flag}</b>${p.flag==='LAYOUT UNVERIFIED'?'Title answers who owns the land. Layout approval answers whether the land may lawfully be subdivided and built on in the shape being sold. This plot has genuine excision and gazette, but the estate layout is not confirmed on the state’s approved schedule — the specific plot number must appear on an approved layout before OVIS will market it.':'This title is freehold and the prospective buyer is a non-citizen. Under Article 65 of the Constitution of Kenya, a non-citizen may hold land on leasehold tenure only, capped at 99 years. The transaction must be restructured before it can proceed.'}</div>`:'<div class="note ok"><b>Title position</b>No outstanding title impediments identified in verification to date.</div>'}
+     </div>
+     <div class="tabpane" id="tab-fi">
+       <div class="deflist">
+         <div class="r"><span>Asking price (local)</span><b>${fmt(p.price,p.cur)}</b></div>
+         <div class="r"><span>USD equivalent</span><b>${usd(p.price,p.cur)}</b></div>
+         <div class="r"><span>FX rate applied</span><b>${p.cur==='USD'?'Quoted in USD':SYM[p.cur]+FX[p.cur]+' / $1 (official)'}</b></div>
+         <div class="r"><span>Gross rental yield</span><b>${p.yield}</b></div>
+         <div class="r"><span>Est. buyer closing costs</span><b>${({NG:'8–15% (consent, stamp, registration, legal)',GH:'5–10% (stamp duty 1%, legal, Lands Commission)',KE:'7–11% (stamp duty 4% urban, legal, registry)',ZA:'12–20% (transfer duty, conveyancing, bond)'})[p.mkt]}</b></div>
+         <div class="r"><span>Typical completion</span><b>${({NG:'3–6 months (consent-dependent)',GH:'2–4 months transfer; 3–6 first registration',KE:'60–120 days',ZA:'8–12 weeks'})[p.mkt]}</b></div>
+       </div>
+     </div>
+     <div style="display:flex;gap:8px;margin-top:19px;flex-wrap:wrap">
+       ${p.status==='Available'?`<button class="btn btn-primary" onclick="reserveProp(${p.id})">Reserve Property</button>`:`<button class="btn btn-ghost" disabled style="opacity:.5">${p.status}</button>`}
+       <button class="btn btn-ghost" onclick="go('dd');closeModal()">Due Diligence</button>
+       <button class="btn btn-ghost" onclick="go('docs');closeModal()">Documents</button>
+       <button class="btn btn-wa" onclick="toast('Listing shared to WhatsApp with photos, price and title status','ok')">Share via WhatsApp</button>
+     </div>
+   </div>`;
+  document.getElementById('overlay').classList.add('on');
+  document.querySelectorAll('#ptabs button').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('#ptabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+    document.querySelectorAll('.tabpane').forEach(t=>t.classList.remove('on'));
+    document.getElementById('tab-'+b.dataset.tab).classList.add('on');
+  }));
+}
+function reserveProp(id){
+  const p=props.find(x=>x.id===id);
+  document.getElementById('modal').className='modal sm';
+  document.getElementById('modal').innerHTML=`<div class="mb">
+    <h3 style="font-size:17px">Reserve — ${p.name}</h3>
+    <p style="color:var(--muted);font-size:12.5px;margin:5px 0 16px">${p.ref} · ${fmt(p.price,p.cur)}</p>
+    <div class="field"><label>Client</label><select id="rvClient">${contacts.map(c=>`<option>${c.n}</option>`).join('')}</select></div>
+    <div class="field"><label>Reservation deposit</label><input id="rvDep" value="${fmt(Math.round(p.price*0.05),p.cur)}"></div>
+    <div class="field"><label>Settlement currency</label><select><option>${p.cur} — local settlement</option><option>USD — domiciliary account</option></select></div>
+    <div class="field"><label>Notes</label><textarea rows="2" placeholder="Internal note…"></textarea></div>
+    <div class="note">Reserving triggers: deposit invoice, due diligence case creation, document request to client, and a WhatsApp confirmation.</div>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button class="btn btn-primary" onclick="confirmReserve(${p.id})">Confirm Reservation</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    </div></div>`;
+}
+function confirmReserve(id){
+  const p=props.find(x=>x.id===id);
+  const client=document.getElementById('rvClient').value;
+  p.status='Reserved';
+  pipeline["Qualified"].push({n:client,p:p.name,v:p.price,c:p.cur,w:"AK"});
+  closeModal();renderProps();renderKpis();renderKanban();renderCrmKpis();updateCharts();
+  toast(`${p.name} reserved for ${client} — due diligence case opened, deposit invoice sent`,'ok');
+}
+
+/* ============ DUE DILIGENCE ============ */
+function renderDD(){
+  document.getElementById('ddCases').innerHTML=ddCases.map((c,ci)=>{
+    const done=c.steps.filter(s=>s[2]===1).length,pct=Math.round(done/c.steps.length*100);
+    const blocked=c.steps.some(s=>s[2]===-1);
+    return `<div class="card panel">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap">
+        <div><h4>${MKT[c.mkt].flag} ${c.prop}</h4><div class="sub">${c.ref} · Counsel: ${c.counsel}</div></div>
+        <div style="text-align:right;min-width:150px">
+          <span class="tag ${blocked?'t-red':'t-blue'}">${blocked?'Blocked':'In Progress'}</span>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:6px">${done} of ${c.steps.length} steps</div>
+          <div class="progress" style="margin-top:5px"><i style="width:${pct}%"></i></div>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        ${c.steps.map((s,si)=>`<div class="chk ${s[2]===1?'done':s[2]===-1?'blocked':''}" onclick="toggleStep(${ci},${si})">
+          <div class="box">${s[2]===1?'✓':s[2]===-1?'!':''}</div>
+          <div class="t"><b>${s[0]}</b><small>${s[1]}</small></div>
+        </div>`).join('')}
+      </div>
+    </div>`;}).join('');
+  document.getElementById('navDD').textContent=ddCases.length;
+}
+function toggleStep(ci,si){
+  const s=ddCases[ci].steps[si];
+  if(s[2]===-1){toast('This step is blocked by a legal restriction and cannot be cleared manually. Resolve the underlying issue first.','warn');return;}
+  s[2]=s[2]===1?0:1;
+  if(s[2]===1)s[1]=s[1].replace(/^(Not started|In progress)/,'Complete');
+  renderDD();
+  if(s[2]===1)toast('Step marked complete — audit trail updated','ok');
+}
+
+/* ============ DOCUMENTS ============ */
+function renderDocs(){
+  document.getElementById('docsTable').innerHTML=docs.map(d=>`<tr>
+    <td><div style="display:flex;align-items:center;gap:9px"><div class="doc-ic" style="width:30px;height:30px;font-size:13px">📄</div><b style="font-size:12px">${d[0]}</b></div></td>
+    <td style="color:var(--muted)">${d[1]}</td><td>${d[2]}</td>
+    <td><span class="tag ${d[6]}">${d[3]}</span></td><td>${d[4]}</td>
+    <td style="color:${d[5]!=='—'?'var(--bad)':'var(--muted)'}">${d[5]}</td>
+    <td style="text-align:right"><button class="btn btn-ghost btn-sm" onclick="toast('Opening ${d[0]} (${d[2]}) — access logged to audit trail')">View</button></td></tr>`).join('');
+  document.getElementById('auditLog').innerHTML=audit.map(a=>`<div>${a}</div>`).join('');
+  document.getElementById('invDocs').innerHTML=[
+   ["Reservation_Agreement.pdf","Signed · 2.1 MB","Verified","t-green"],
+   ["Proof_of_Funds.pdf","AML cleared · 1.4 MB","Verified","t-green"],
+   ["Land_Registry_Search.pdf","From OVIS · 3.8 MB","New","t-blue"],
+   ["Survey_Chart_Certificate.pdf","From OVIS · 1.9 MB","New","t-blue"],
+   ["Deed_of_Assignment_v2.pdf","Awaiting signature","Action","t-gold"]
+  ].map(d=>`<div class="doc-row"><div class="doc-ic">📄</div><div style="flex:1;min-width:0"><b style="font-size:12.5px">${d[0]}</b><br><small style="color:var(--muted);font-size:11px">${d[1]}</small></div><span class="tag ${d[3]}">${d[2]}</span></div>`).join('');
+}
+function simulateUpload(){
+  document.getElementById('modal').className='modal sm';
+  document.getElementById('modal').innerHTML=`<div class="mb">
+    <h3 style="font-size:17px">Upload Document</h3>
+    <div class="field" style="margin-top:14px"><label>Document type</label><select><option>Certificate of Occupancy</option><option>Deed of Assignment</option><option>Land Registry Search</option><option>Survey Plan (charted)</option><option>Proof of Funds</option><option>Compliance Certificate</option></select></div>
+    <div class="field"><label>Link to property</label><select>${props.map(p=>`<option>${p.ref} — ${p.name}</option>`).join('')}</select></div>
+    <div class="field"><label>Permissions</label><select><option>Internal only</option><option>Internal + assigned client</option><option>Internal + counsel</option></select></div>
+    <div class="dropzone" style="margin-top:6px"><div style="font-size:20px">⬆</div><div style="margin-top:5px;font-weight:650;font-size:12.5px">Choose file or drag here</div><small style="font-size:11px">Encrypted at rest · version-controlled · access logged</small></div>
+    <div style="display:flex;gap:8px;margin-top:16px"><button class="btn btn-primary" onclick="closeModal();toast('Document uploaded (v1) — indexed, permissions applied, audit entry written','ok')">Upload</button><button class="btn btn-ghost" onclick="closeModal()">Cancel</button></div></div>`;
+  document.getElementById('overlay').classList.add('on');
+}
+
+/* ============ INVESTOR ============ */
+function renderOpps(){
+  document.getElementById('oppList').innerHTML=opps.map(o=>`
+   <div class="opp" onclick="toast('Opportunity pack: ${o.name} — subscription documents, title report and projections')">
+     <div class="thumb" style="background-image:url('${o.img}')"></div>
+     <div class="info"><h4>${o.name}</h4><div class="loc">${o.loc} · ${o.note}</div>
+       <div class="progress" style="margin-top:8px"><i style="width:${o.raised}%"></i></div>
+       <small style="color:var(--muted);font-size:10.5px">${o.raised}% subscribed</small></div>
+     <div class="metrics"><div class="m"><small>Minimum</small><b>${o.min}</b></div><div class="m"><small>Gross yield</small><b style="color:var(--ok)">${o.y}</b></div><div class="m"><small>Term</small><b>${o.term}</b></div></div>
+   </div>`).join('');
+}
+
+/* ============ FORMS ============ */
+function openAddContact(){
+  document.getElementById('modal').className='modal sm';
+  document.getElementById('modal').innerHTML=`<div class="mb">
+    <h3 style="font-size:17px">Add Contact</h3>
+    <div class="field" style="margin-top:14px"><label>Full name</label><input id="ncName" placeholder="e.g. Adaeze Nwosu"></div>
+    <div class="field"><label>Segment</label><select id="ncType"><option>Buyer</option><option>Investor</option><option>Diaspora</option><option>Seller</option><option>Partner</option></select></div>
+    <div class="field"><label>Based in</label><input id="ncLoc" placeholder="e.g. Manchester, UK 🇬🇧"></div>
+    <div class="field"><label>Interest</label><input id="ncInt" placeholder="e.g. Lekki Phase 1 apartments"></div>
+    <div class="field"><label>Preferred channel</label><select id="ncCh"><option>WhatsApp</option><option>Email</option><option>Phone</option></select></div>
+    <div style="display:flex;gap:8px;margin-top:16px"><button class="btn btn-primary" onclick="addContact()">Add Contact</button><button class="btn btn-ghost" onclick="closeModal()">Cancel</button></div></div>`;
+  document.getElementById('overlay').classList.add('on');
+}
+function addContact(){
+  const n=document.getElementById('ncName').value.trim();
+  if(!n){toast('Enter a name first','warn');return;}
+  const score=Math.floor(55+Math.random()*40);
+  contacts.unshift({n,t:document.getElementById('ncType').value,loc:document.getElementById('ncLoc').value||'—',int:document.getElementById('ncInt').value||'—',own:'AK',last:'just now',score,ch:document.getElementById('ncCh').value});
+  closeModal();renderContacts();renderCrmKpis();
+  toast(`${n} added — AI lead score ${score}, assigned to Amara Koné`,'ok');
+}
+function openAddDeal(){
+  document.getElementById('modal').className='modal sm';
+  document.getElementById('modal').innerHTML=`<div class="mb">
+    <h3 style="font-size:17px">New Deal</h3>
+    <div class="field" style="margin-top:14px"><label>Client</label><select id="ndClient">${contacts.map(c=>`<option>${c.n}</option>`).join('')}</select></div>
+    <div class="field"><label>Property</label><select id="ndProp">${props.map(p=>`<option data-v="${p.price}" data-c="${p.cur}">${p.name}</option>`).join('')}</select></div>
+    <div class="field"><label>Stage</label><select id="ndStage">${Object.keys(pipeline).map(s=>`<option>${s}</option>`).join('')}</select></div>
+    <div style="display:flex;gap:8px;margin-top:16px"><button class="btn btn-primary" onclick="addDeal()">Create Deal</button><button class="btn btn-ghost" onclick="closeModal()">Cancel</button></div></div>`;
+  document.getElementById('overlay').classList.add('on');
+}
+function addDeal(){
+  const cl=document.getElementById('ndClient').value,ps=document.getElementById('ndProp'),st=document.getElementById('ndStage').value;
+  const o=ps.options[ps.selectedIndex];
+  pipeline[st].push({n:cl,p:ps.value,v:+o.dataset.v,c:o.dataset.c,w:'AK'});
+  closeModal();go('crm');renderKanban();renderCrmKpis();renderKpis();updateCharts();
+  toast(`Deal created — ${cl} · ${ps.value} · ${st}`,'ok');
+}
+
+/* ============ SEARCH ============ */
+document.getElementById('gsearch').addEventListener('input',function(){
+  const q=this.value.toLowerCase().trim(),box=document.getElementById('sresults');
+  if(q.length<2){box.classList.remove('on');return;}
+  const pr=props.filter(p=>(p.name+p.area+p.ref+p.type).toLowerCase().includes(q)).slice(0,4);
+  const co=contacts.filter(c=>(c.n+c.int+c.loc).toLowerCase().includes(q)).slice(0,3);
+  if(!pr.length&&!co.length){box.innerHTML='<div class="sr" style="color:var(--muted)">No matches</div>';box.classList.add('on');return;}
+  box.innerHTML=pr.map(p=>`<div class="sr" onclick="go('properties');openProp(${p.id});clearSearch()"><b>${MKT[p.mkt].flag} ${p.name}</b><small>${p.ref} · ${p.area} · ${fmt(p.price,p.cur)}</small></div>`).join('')
+   +co.map(c=>`<div class="sr" onclick="go('crm');clearSearch();toast('Filtered CRM to ${c.n}')"><b>👤 ${c.n}</b><small>${c.t} · ${c.loc} · score ${c.score}</small></div>`).join('');
+  box.classList.add('on');
+});
+function clearSearch(){document.getElementById('gsearch').value='';document.getElementById('sresults').classList.remove('on');}
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))document.getElementById('sresults').classList.remove('on');});
+
+/* ============ NAV / MODAL ============ */
+const titles={dashboard:'Dashboard',crm:'CRM & Pipeline',properties:'Properties',dd:'Due Diligence',docs:'Documents',investor:'Investor Portal'};
+function go(view){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('v-'+view).classList.add('active');
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('active',a.dataset.view===view));
+  document.getElementById('crumbs').innerHTML='OVIS Workspace / <b>'+titles[view]+'</b>';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('#nav a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();go(a.dataset.view);}));
+document.getElementById('roleToggle').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('#roleToggle button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  go(b.dataset.role==='investor'?'investor':'dashboard');
+});
+function closeModal(){document.getElementById('overlay').classList.remove('on');}
+document.getElementById('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+/* filters */
+document.querySelectorAll('#v-properties .chip[data-mkt]').forEach(c=>c.addEventListener('click',()=>{
+  document.querySelectorAll('#v-properties .chip[data-mkt]').forEach(x=>x.classList.remove('on'));c.classList.add('on');fMkt=c.dataset.mkt;renderProps();}));
+['fType','fStatus','propSearch'].forEach(id=>document.getElementById(id).addEventListener('input',renderProps));
+document.getElementById('curToggle').addEventListener('click',function(){showUSD=!showUSD;this.textContent=showUSD?'Show Local':'Show USD';renderProps();});
+document.querySelectorAll('#crmFilters .chip').forEach(c=>c.addEventListener('click',()=>{
+  document.querySelectorAll('#crmFilters .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');contactFilter=c.dataset.t;renderContacts();}));
+document.getElementById('contactSearch').addEventListener('input',function(){contactQuery=this.value.toLowerCase();renderContacts();});
+
+/* ============ CHARTS ============ */
+let revC,pipeC,geoC;
+function initCharts(){
+  const green='#0d4d3a',gold='#c9a24b',grid='rgba(13,77,58,.08)';
+  Chart.defaults.font={family:"-apple-system,Segoe UI,Roboto,sans-serif",size:11};
+  Chart.defaults.color='#6b7c76';
+  revC=new Chart(document.getElementById('revChart'),{type:'bar',
+    data:{labels:['Dec','Jan','Feb','Mar','Apr','May','Jun','Jul'],datasets:[
+      {label:'Closed Sales',data:[3.1,3.6,3.2,4.1,4.6,4.2,5.3,5.9],backgroundColor:green,borderRadius:6,barPercentage:.55},
+      {type:'line',label:'Investor Capital',data:[1.2,1.6,1.4,2.1,2.4,2.2,2.9,3.4],borderColor:gold,backgroundColor:gold,tension:.4,borderWidth:3,pointRadius:3,fill:false}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,usePointStyle:true}}},
+      scales:{y:{grid:{color:grid},ticks:{callback:v=>'$'+v+'M'}},x:{grid:{display:false}}}}});
+  pipeC=new Chart(document.getElementById('pipeChart'),{type:'doughnut',
+    data:{labels:Object.keys(pipeline),datasets:[{data:pipeData(),backgroundColor:['#9fc9b8','#5aa88a','#c9a24b','#136b4f','#0d4d3a'],borderWidth:2,borderColor:'#fff'}]},
+    options:{maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'right',labels:{boxWidth:9,usePointStyle:true,padding:9}},
+      tooltip:{callbacks:{label:c=>c.label+': $'+(c.raw/1000).toFixed(0)+'K'}}}}});
+  geoC=new Chart(document.getElementById('geoChart'),{type:'bar',
+    data:{labels:['Chevron/Lekki','Bryanston JNB','Accra Airport Res.','Kilimani NBO','Cantonments','Melrose Arch','Lekki Ph1','Ikoyi'],
+      datasets:[{label:'Gross rental yield %',data:[5.85,8.4,8.2,7.4,7.4,6.1,3.95,3.09],
+        backgroundColor:['#136b4f','#136b4f','#136b4f','#136b4f','#136b4f','#c9a24b','#d99a2b','#d1495b'],borderRadius:6}]},
+    options:{maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw+'% gross yield'}}},
+      scales:{x:{grid:{color:grid},ticks:{callback:v=>v+'%'}},y:{grid:{display:false}}}}});
+}
+function pipeData(){return Object.values(pipeline).map(a=>a.reduce((s,d)=>s+d.v/FX[d.c],0));}
+function updateCharts(){if(pipeC){pipeC.data.datasets[0].data=pipeData();pipeC.update();}}
+
+/* ============ INIT ============ */
+renderKpis();renderTeam();renderActivity();renderCrmKpis();renderContacts();renderKanban();renderProps();renderDD();renderDocs();renderOpps();initCharts();
+setTimeout(()=>toast('4 markets synced · FX rates updated from CBN, BoG, CBK and SARB','ok'),900);
+</script>
+</body>
+</html>
